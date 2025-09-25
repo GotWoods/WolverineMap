@@ -1,0 +1,37 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+*.dll
+*.pdb
+*.exe
+*.tmp
+*.log
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test/Debug files
+test-*.txt
+test-*.cs
+sending-endpoints-*.txt
+nul
+TestData/
+mock-service/
+test-service/
+RunTests.bat
+RunTests.ps1
+
+# Temporary files
+*.tmp
+*.temp

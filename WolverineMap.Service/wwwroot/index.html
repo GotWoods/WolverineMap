@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wolverine Service Map</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn:hover {
+            background: #0056b3;
+        }
+
+        .btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .status {
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+
+        .status.loading {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status.success {
+            background: #d1edff;
+            color: #0c5460;
+        }
+
+        .map-container {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            height: 800px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #serviceMap {
+            width: 100%;
+            height: 100%;
+        }
+
+        .service-node {
+            cursor: pointer;
+        }
+
+        .service-node:hover {
+            stroke: #333;
+            stroke-width: 3px;
+        }
+
+        .message-flow {
+            cursor: pointer;
+            opacity: 0.7;
+        }
+
+        .message-flow:hover {
+            opacity: 1;
+            stroke-width: 3px;
+        }
+
+        .tooltip {
+            position: absolute;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            border-radius: 4px;
+            font-size: 12px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 1000;
+            max-width: 300px;
+            word-wrap: break-word;
+        }
+
+        .legend {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            font-size: 12px;
+        }
+
+        .legend h3 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            margin-right: 8px;
+            border-radius: 3px;
+        }
+
+        .info-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+            font-size: 12px;
+            max-width: 300px;
+        }
+
+        .messages-section {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-top: 20px;
+            padding: 20px;
+        }
+
+        .messages-section h2 {
+            margin: 0 0 20px 0;
+            color: #333;
+            font-size: 18px;
+        }
+
+        .messages-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        .messages-table th,
+        .messages-table td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .messages-table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .messages-table tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .transport-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            color: white;
+        }
+
+        .transport-badge.azure-service-bus {
+            background-color: #ff6b6b;
+        }
+
+        .transport-badge.tcp {
+            background-color: #4ecdc4;
+        }
+
+
+        .transport-badge.external {
+            background-color: #feca57;
+        }
+
+        .transport-badge.unknown {
+            background-color: #95a5a6;
+        }
+
+        .direction-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            color: white;
+        }
+
+        .direction-badge.inbound {
+            background-color: #28a745;
+        }
+
+        .direction-badge.outbound {
+            background-color: #fd7e14;
+        }
+
+        .direction-badge.unknown {
+            background-color: #6c757d;
+        }
+
+        .message-type {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Wolverine Service Map</h1>
+        <div class="controls">
+            <button class="btn" id="refreshBtn">Refresh Data</button>
+            <button class="btn" id="resetZoomBtn">Reset Zoom</button>
+            <input type="text" id="messageSearchInput" placeholder="Search by message type..." style="padding: 6px; margin-left: 10px; width: 200px;">
+            <button class="btn" id="clearSearchBtn">Clear Search</button>
+            <input type="text" id="apiUrlInput" placeholder="API URL (http://localhost:5073)" style="padding: 6px; margin-left: 10px;">
+            <div class="status" id="statusDiv">Ready</div>
+        </div>
+    </div>
+
+    <div class="map-container">
+        <svg id="serviceMap"></svg>
+
+        <div class="legend">
+            <h3>Transport Types</h3>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #ff6b6b;"></div>
+                <span>Azure Service Bus</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #4ecdc4;"></div>
+                <span>TCP</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #feca57;"></div>
+                <span>External</span>
+            </div>
+        </div>
+
+        <div class="info-panel" id="infoPanel">
+            <strong>Click on services or message flows for details</strong><br>
+            Drag to pan • Scroll to zoom
+        </div>
+
+        <div class="tooltip" id="tooltip"></div>
+    </div>
+
+    <div class="messages-section">
+        <h2>Message Flows</h2>
+        <table class="messages-table" id="messagesTable">
+            <thead>
+                <tr>
+                    <th>Message Type</th>
+                    <th>Source Service</th>
+                    <th>Target Service</th>
+                    <th>Direction</th>
+                    <th>Transport</th>
+                    <th>Endpoint</th>
+                </tr>
+            </thead>
+            <tbody id="messagesTableBody">
+            </tbody>
+        </table>
+    </div>
+
+    <script src="service-map.js?v=8"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+@WolverineMapApi_HostAddress = http://localhost:5073
+
+GET {{WolverineMapApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
